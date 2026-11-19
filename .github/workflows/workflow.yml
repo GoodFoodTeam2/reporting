@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+      - develop
+
+env:
+  DOTNET_VERSION: "10.0.x"
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      # Tant que la solution n'est pas créée, la CI passe sans rien vérifier.
+      - name: Detect .NET project
+        id: detect
+        run: |
+          if ls *.sln *.slnx 2>/dev/null | grep -q .; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Aucune solution .NET (.sln/.slnx) : vérifications ignorées"
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install .NET
+        if: steps.detect.outputs.present == 'true'
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore
+        if: steps.detect.outputs.present == 'true'
+        run: dotnet restore
+
+      - name: Check format
+        if: steps.detect.outputs.present == 'true'
+        run: dotnet format --verify-no-changes --no-restore
+
+      - name: Build
+        if: steps.detect.outputs.present == 'true'
+        run: dotnet build --no-restore --configuration Release -warnaserror
+
+      - name: Test
+        if: steps.detect.outputs.present == 'true'
+        run: dotnet test --no-build --configuration Release
