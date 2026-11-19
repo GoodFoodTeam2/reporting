@@ -21,7 +21,7 @@ En bref :
 
 ## Règles de travail
 
-- Gitflow strict : partir de `develop`, créer `feature/<sujet>`, ouvrir une PR vers
+- Gitflow strict (voir [CONTRIBUTING.md](CONTRIBUTING.md)) : partir de `develop`, créer `feature/<sujet>`, ouvrir une PR vers
   `develop`. Ne jamais commiter sur `main` ou `develop`.
 - Commits au format Conventional Commits, en français, avec la référence Jira
   (ex. `feat(ventes): exposer le chiffre d'affaires par restaurant (SCRUM-xxx)`).
