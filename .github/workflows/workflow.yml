@@ -18,6 +18,29 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Dépendances des tests d'intégration, sur les mêmes ports que le docker-compose
+    services:
+      mongo:
+        image: mongo:8
+        ports:
+          - 27020:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok'"
+          --health-interval 5s
+          --health-timeout 10s
+          --health-retries 20
+      rabbitmq:
+        image: rabbitmq:4-management-alpine
+        env:
+          RABBITMQ_DEFAULT_USER: goodfood
+          RABBITMQ_DEFAULT_PASS: goodfood
+        ports:
+          - 5674:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 5s
+          --health-timeout 10s
+          --health-retries 20
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
