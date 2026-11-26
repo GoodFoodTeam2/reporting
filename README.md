@@ -7,6 +7,7 @@ Microservice Reporting Data de la plateforme GoodFood : analyse et restitution d
 - **Base** : MongoDB (base dédiée)
 - **Communication** : REST via l'API Gateway (Kong, préfixe `/reporting/`) + Event Bus
   RabbitMQ (AMQP)
+- **Accès** : franchisés (leur restaurant uniquement) et administrateurs, jetons du service Auth
 
 ## Fonctionnement
 
@@ -15,10 +16,13 @@ l'exchange commun `goodfood.events` et construit sa propre vue de lecture
 (`order_activity`, un document par commande). Il n'interroge jamais la base d'un autre
 service. Détails : [docs/EVENTS.md](docs/EVENTS.md).
 
+Il expose des **statistiques d'activité** par période et par restaurant. Détails des routes,
+des droits et des indicateurs : [docs/STATISTICS.md](docs/STATISTICS.md).
+
 ## Démarrer
 
 ```bash
-cp .env.example .env          # facultatif : ports, Event Bus d'un autre service
+cp .env.example .env          # puis renseigner JWT_SIGNING_KEY (même valeur que l'Auth)
 docker compose up -d --build  # API + MongoDB + Mongo Express + RabbitMQ
 curl http://localhost:3004/v1/health
 ```
@@ -39,6 +43,7 @@ Sans Docker pour l'API (dépendances lancées par `docker compose up -d mongo ra
 ```bash
 Mongo__ConnectionString=mongodb://localhost:27020 \
 EventBus__Url=amqp://goodfood:goodfood@localhost:5674/%2f \
+Jwt__SigningKey=<clé de l'Auth> \
 dotnet run --project src/GoodFood.Reporting.Api
 ```
 
@@ -56,6 +61,10 @@ si une valeur est absente ou invalide).
 | `EventBus__Queue` | `reporting.activity-events` | file du Reporting (file d'erreurs : `<file>.dead-letter`) |
 | `EventBus__Prefetch` | `20` | messages reçus d'avance |
 | `EventBus__ConsumerEnabled` | `true` | consommation des événements |
+| `Jwt__SigningKey` | — (obligatoire, secret) | clé HS256 partagée avec l'Auth (32 caractères au moins) |
+| `Jwt__Issuer` | `GoodFood.Auth` | émetteur attendu des jetons |
+| `Jwt__Audience` | `GoodFood.Services` | audience attendue des jetons |
+| `Reporting__TimeZone` | `Europe/Paris` | fuseau des jours, semaines et mois des statistiques |
 | `ASPNETCORE_HTTP_PORTS` | `8080` | port d'écoute |
 
 ## Routes
@@ -63,6 +72,8 @@ si une valeur est absente ou invalide).
 | Route | Accès | Rôle |
 | --- | --- | --- |
 | `GET /v1/health` | public | `200` si le service et MongoDB répondent, `503` sinon |
+| `GET /v1/statistics/activity` | `Franchise`, `Admin` | activité par jour, semaine ou mois |
+| `GET /v1/statistics/restaurants` | `Franchise`, `Admin` | activité par restaurant |
 | `GET /docs` | — | documentation OpenAPI (`/docs/v1/openapi.json`) |
 
 Erreurs au format des autres services : `{"statusCode", "message", "error"}`.
