@@ -10,6 +10,11 @@ services:
       Mongo__Database: ${MONGO_DB:-reporting}
       EventBus__Url: ${EVENT_BUS_URL_FROM_DOCKER:-amqp://goodfood:goodfood@rabbitmq:5672/%2f}
       EventBus__Exchange: ${EVENT_BUS_EXCHANGE:-goodfood.events}
+      # Clé HS256 partagée avec le service Auth (même valeur que son JWT_SIGNING_KEY)
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?JWT_SIGNING_KEY doit être défini dans .env}
+      Jwt__Issuer: ${JWT_ISSUER:-GoodFood.Auth}
+      Jwt__Audience: ${JWT_AUDIENCE:-GoodFood.Services}
+      Reporting__TimeZone: ${REPORTING_TIME_ZONE:-Europe/Paris}
     # Accès au RabbitMQ d'un autre service lancé sur la machine (voir docs/EVENTS.md)
     extra_hosts:
       - 'host.docker.internal:host-gateway'
