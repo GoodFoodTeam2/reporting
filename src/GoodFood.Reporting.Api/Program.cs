@@ -1,8 +1,13 @@
+using System.Text.Encodings.Web;
+using System.Text.Json;
 using GoodFood.Reporting.Api.Common;
 using GoodFood.Reporting.Api.Data;
 using GoodFood.Reporting.Api.Events;
 using GoodFood.Reporting.Api.Health;
+using GoodFood.Reporting.Api.Security;
+using GoodFood.Reporting.Api.Statistics;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,11 +18,15 @@ builder.Logging.AddJsonConsole(options =>
     options.IncludeScopes = true;
     options.UseUtcTimestamp = true;
     options.TimestampFormat = "yyyy-MM-ddTHH:mm:ss.fffZ";
+    // Accents lisibles dans les messages (JSON valide, sans échappement \u00E9)
+    options.JsonWriterOptions = new JsonWriterOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 });
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddReportingDatabase();
 builder.Services.AddActivityEvents();
+builder.Services.AddReportingSecurity();
+builder.Services.AddStatistics();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
@@ -30,6 +39,17 @@ builder.Services.AddSwaggerGen(options =>
     });
     var documentation = Path.Combine(AppContext.BaseDirectory, "GoodFood.Reporting.Api.xml");
     options.IncludeXmlComments(documentation);
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        Description = "Jeton d'accès du service Auth (rôle Franchise ou Admin).",
+    });
+    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecuritySchemeReference("Bearer", document)] = [],
+    });
 });
 
 var app = builder.Build();
@@ -58,7 +78,11 @@ app.UseSwaggerUI(options =>
     options.SwaggerEndpoint("v1/openapi.json", "Reporting v1");
 });
 
+app.UseAuthentication();
+app.UseAuthorization();
+
 app.MapHealthEndpoints();
+app.MapStatisticsEndpoints();
 
 await app.RunAsync();
 

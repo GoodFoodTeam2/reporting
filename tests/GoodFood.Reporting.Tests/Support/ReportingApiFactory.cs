@@ -38,6 +38,7 @@ internal sealed class ReportingApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("EventBus:Exchange", Exchange);
         builder.UseSetting("EventBus:Queue", Queue);
         builder.UseSetting("EventBus:ConsumerEnabled", ConsumerEnabled ? "true" : "false");
+        builder.UseSetting("Jwt:SigningKey", TestTokens.SigningKey);
     }
 
     public override async ValueTask DisposeAsync()
