@@ -1,19 +1,19 @@
 # Intégration à l'API Gateway (Kong) — Reporting Data
 
 > À copier dans le repo `reporting` sous `docs/API-GATEWAY.md`. Fiche maintenue dans le repo
-> `GoodFoodTeam2/gateway` (`docs/integration/`), avec `kong.yml`. Dernière mise à jour : 26/11/2026.
+> `GoodFoodTeam2/gateway` (`docs/integration/`), avec `kong.yml`. Dernière mise à jour : 09/12/2026.
 
-Le microservice Reporting est exposé par Kong sous **`/reporting/`** : `http://localhost:8000/reporting/v1/...` → `http://reporting:8080/v1/...` (port à confirmer).
+Le microservice Reporting est exposé par Kong sous **`/reporting/`** : `http://localhost:8000/reporting/v1/...` → `http://reporting:8080/v1/...`.
 
 ## Ce qu'il faut faire dans ce repo
 
-- [ ] Dans le `docker-compose.yml` du service : réseau `goodfood` (alias `reporting`), port interne 8080, port sur la machine 3004.
-- [ ] Confirmer le port interne à l'équipe gateway s'il diffère de 8080.
-- [ ] `GET /v1/health` sans authentification (seule route publique via Kong).
-- [ ] Vérifier les jetons selon le contrat de l'Auth (section « Jetons et rôles ») : HS256,
+- [x] Dans le `docker-compose.yml` du service : réseau `goodfood` (alias `reporting`), port interne 8080, port sur la machine 3004.
+- [x] Port interne confirmé : 8080 (`ASPNETCORE_HTTP_PORTS`).
+- [x] `GET /v1/health` sans authentification (seule route publique via Kong).
+- [x] Vérifier les jetons selon le contrat de l'Auth (section « Jetons et rôles ») : HS256,
   rôles `Franchise` / `Admin`, `restaurant_id` pour limiter un franchisé à son restaurant.
-- [ ] Pas de CORS dans ASP.NET Core (`UseCors`) ; `UseForwardedHeaders` limité à Kong.
-- [ ] Écrire `X-Kong-Request-Id` dans les logs de chaque requête.
+- [x] Pas de CORS dans ASP.NET Core (`UseCors`) ; pas de `UseForwardedHeaders`.
+- [x] Écrire `X-Kong-Request-Id` dans les logs de chaque requête (champ `kongRequestId`).
 
 ## Points propres au Reporting
 
@@ -125,7 +125,7 @@ en-tête sensible (clé, jeton) doit être signalé à l'équipe gateway pour ê
 
 Kong vérifie les jetons du service Auth à l'entrée des routes protégées : JWT **HS256** signé
 avec la clé partagée de l'Auth, `iss` = `GoodFood.Auth`, `aud` = `GoodFood.Services`, `exp`,
-`sub` et `role` (`Client`, `Franchise`, `Admin`, `InternalService`), plus `restaurant_id` pour
+`sub` et `role` (`Client`, `Franchise`, `Admin`, `Courier`, `InternalService`), plus `restaurant_id` pour
 un franchisé. Jeton absent ou refusé : `401` ; rôle non autorisé : `403`. Dans les deux cas,
 la requête n'arrive pas au service.
 
@@ -139,6 +139,7 @@ la requête n'arrive pas au service.
 | `/order/...` (panier, commandes, paiement) | utilisateur connecté (tout rôle) |
 | `/order/v1/health`, `POST /order/v1/payments/webhook` | public |
 | `/delivery/v1/back-office/...` | `Franchise`, `Admin` |
+| `/delivery/v1/deliveries/available`, `/delivery/v1/deliveries/mine` | `Courier` |
 | `/delivery/v1/deliveries/...`, `/delivery/v1/orders/...` | utilisateur connecté (tout rôle) |
 | `/delivery/...` (santé, créneaux de livraison) | public |
 | `/reporting/...` (sauf `/reporting/v1/health`, public) | `Franchise`, `Admin` |
@@ -148,8 +149,10 @@ la requête n'arrive pas au service.
   franchisé que son restaurant, `restaurant_id`) : Kong ne les connaît pas.
 - Noms des rôles et des claims : ceux de l'Auth, à l'identique (`Franchise`, pas
   `franchisee` ; `restaurant_id`, pas `restaurantIds`).
-- Le rôle livreur n'existe pas encore dans l'Auth : les routes du livreur sont ouvertes à tout
-  utilisateur connecté, le service vérifie le rôle.
+- Rôle livreur : `Courier` (Auth, PR GoodFoodTeam2/auth#1). `/delivery/v1/deliveries/available`
+  et `/delivery/v1/deliveries/mine` sont réservées par Kong au rôle `Courier` ; les autres
+  routes du livreur (réservation, statut, position) sont ouvertes à tout utilisateur connecté,
+  la Livraison vérifie le rôle.
 - Une route d'administration hors du chemin protégé, ou une partie publique dans un service
   protégé (autre que la santé), demande une modification de Kong : prévenir l'équipe gateway.
 

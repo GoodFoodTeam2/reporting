@@ -17,10 +17,8 @@ internal sealed partial class RequestLoggingMiddleware(
     public async Task InvokeAsync(HttpContext context)
     {
         var kongRequestId = context.Request.Headers[KongRequestIdHeader].ToString();
-        using var scope = logger.BeginScope(new Dictionary<string, object?>
-        {
-            ["kongRequestId"] = string.IsNullOrEmpty(kongRequestId) ? null : kongRequestId,
-        });
+        using var scope = logger.BeginScope(
+            new KongRequestScope(string.IsNullOrEmpty(kongRequestId) ? null : kongRequestId));
 
         var startedAt = Stopwatch.GetTimestamp();
         try
@@ -37,4 +35,28 @@ internal sealed partial class RequestLoggingMiddleware(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Method} {Path} {StatusCode} {DurationMs} ms")]
     private partial void LogRequest(string method, string path, int statusCode, long durationMs);
+
+    /// <summary>
+    /// Portée des journaux d'une requête : le champ <c>kongRequestId</c>, et un
+    /// <c>Message</c> lisible (« KongRequestId:… ») dans la console JSON, au lieu du nom du type
+    /// qu'y écrirait un <see cref="Dictionary{TKey, TValue}"/>.
+    /// </summary>
+    internal sealed class KongRequestScope(string? kongRequestId) : IReadOnlyList<KeyValuePair<string, object?>>
+    {
+        private readonly KeyValuePair<string, object?> field = new("kongRequestId", kongRequestId);
+
+        public int Count => 1;
+
+        public KeyValuePair<string, object?> this[int index] =>
+            index == 0 ? field : throw new ArgumentOutOfRangeException(nameof(index));
+
+        public IEnumerator<KeyValuePair<string, object?>> GetEnumerator()
+        {
+            yield return field;
+        }
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+
+        public override string ToString() => $"KongRequestId:{field.Value ?? "(aucun)"}";
+    }
 }
