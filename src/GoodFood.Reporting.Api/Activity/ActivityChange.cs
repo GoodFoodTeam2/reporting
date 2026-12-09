@@ -85,6 +85,8 @@ internal static class DeliveryStatuses
     public const string PendingPayment = "pending_payment";
     public const string Scheduled = "scheduled";
     public const string Preparing = "preparing";
+    /// <summary>Commande prête au restaurant, en attente du livreur.</summary>
+    public const string Ready = "ready";
     public const string InDelivery = "in_delivery";
     public const string Delivered = "delivered";
     public const string Failed = "failed";
@@ -92,6 +94,6 @@ internal static class DeliveryStatuses
 
     public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal)
     {
-        PendingPayment, Scheduled, Preparing, InDelivery, Delivered, Failed, Cancelled,
+        PendingPayment, Scheduled, Preparing, Ready, InDelivery, Delivered, Failed, Cancelled,
     };
 }

@@ -84,7 +84,7 @@ Le statut est donné par le type de l'événement.
 | Champ | Usage |
 | ----- | ----- |
 | `deliveryId`, `orderId`, `restaurantId` | obligatoires |
-| `to` | `pending_payment`, `scheduled`, `preparing`, `in_delivery`, `delivered`, `failed` ou `cancelled` |
+| `to` | `pending_payment`, `scheduled`, `preparing`, `ready` (commande prête, en attente du livreur), `in_delivery`, `delivered`, `failed` ou `cancelled` |
 | `changedAt` | date du changement (durée de livraison : `in_delivery` → `delivered`) |
 
 ## Vue construite : `order_activity`
