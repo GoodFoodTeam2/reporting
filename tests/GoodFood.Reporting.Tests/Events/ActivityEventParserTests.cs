@@ -100,6 +100,19 @@ public sealed class ActivityEventParserTests
     }
 
     [Fact]
+    public void ReadsDeliveryReadyStatus()
+    {
+        var body = EventSamples.Envelope(
+            "delivery.status_changed",
+            EventSamples.DeliveryStatusChangedData(OrderId, "d-1", "preparing", "ready", "2026-11-18T11:50:00Z"),
+            source: "delivery-service");
+
+        var delivery = Assert.IsType<DeliveryStatusChanged>(Assert.IsType<ParsedEvent>(ActivityEventParser.Parse(body)).Change);
+
+        Assert.Equal("ready", delivery.To);
+    }
+
+    [Fact]
     public void RejectsUnreadableJson()
     {
         var invalid = Assert.IsType<InvalidEvent>(ActivityEventParser.Parse(Encoding.UTF8.GetBytes("{ pas du json")));
