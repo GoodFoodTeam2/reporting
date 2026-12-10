@@ -78,6 +78,16 @@ si une valeur est absente ou invalide).
 
 Erreurs au format des autres services : `{"statusCode", "message", "error"}`.
 
+## Résilience (SCRUM-126)
+
+- `GET /v1/health` répond `503` si MongoDB ne répond pas en 2 s, sous les 2 s que Kong accorde
+  à sa vérification (toutes les 5 s, Reporting écarté après 3 échecs).
+- MongoDB : serveur cherché 5 s au plus. RabbitMQ : consommation hors requête, messages
+  rejoués ou mis en file d'erreur sans bloquer l'API.
+- Arrêt propre sur `SIGTERM` (natif dans ASP.NET Core). Aucun état en mémoire : plusieurs
+  instances peuvent tourner, la file `reporting.activity-events` répartit les messages et les
+  doublons sont ignorés.
+
 ## Journaux
 
 JSON sur la sortie standard, une ligne par requête (méthode, chemin, statut, durée) avec
