@@ -10,7 +10,9 @@ public sealed record HealthResponse(string Status);
 /// <summary>Route de santé, utilisée par Kong et l'orchestrateur.</summary>
 internal static class HealthEndpoints
 {
-    private static readonly TimeSpan PingTimeout = TimeSpan.FromSeconds(3);
+    // Sous les 2 s que Kong accorde à sa vérification de santé (SCRUM-126) : un 503 à temps
+    // plutôt qu'un délai dépassé côté Kong.
+    private static readonly TimeSpan PingTimeout = TimeSpan.FromSeconds(2);
 
     public static IEndpointRouteBuilder MapHealthEndpoints(this IEndpointRouteBuilder routes)
     {
