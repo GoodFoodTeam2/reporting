@@ -57,6 +57,9 @@ En bref :
 ## Conventions de code
 
 - `Nullable` activé, `TreatWarningsAsErrors`, analyseurs .NET activés.
+- Audit NuGet des dépendances (directes et transitives, toute gravité) : `dotnet restore`
+  échoue sur un paquet vulnérable (`Directory.Build.props`). Corriger la version, ne jamais
+  désactiver l'audit ni ignorer l'avertissement pour faire passer la CI.
 - Un dossier par domaine métier, qui sépare routes HTTP, logique métier et accès aux données.
 - Injection de dépendances ASP.NET Core ; pas d'état statique mutable.
 - Configuration par variables d'environnement uniquement, liée à des classes d'options

@@ -62,6 +62,7 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
+      # Échoue aussi sur un paquet vulnérable (audit NuGet, voir Directory.Build.props)
       - name: Restore
         if: steps.detect.outputs.present == 'true'
         run: dotnet restore
