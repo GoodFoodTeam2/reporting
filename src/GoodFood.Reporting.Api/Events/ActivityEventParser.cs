@@ -143,8 +143,17 @@ internal static class ActivityEventParser
             Name: Required(item.Name, $"{path}.name"),
             Quantity: quantity,
             UnitPriceCents: Amount(item.UnitPriceCents, $"{path}.unitPriceCents"),
-            LineTotalCents: Amount(item.LineTotalCents, $"{path}.lineTotalCents"));
+            LineTotalCents: Amount(item.LineTotalCents, $"{path}.lineTotalCents"),
+            Choices: [.. (item.Choices ?? []).Select((choice, index) => ReadChoice(choice, $"{path}.choices[{index}]"))]);
     }
+
+    /// <summary>Choix d'option (facultatif dans le contrat : absent, la ligne n'a pas de choix).</summary>
+    private static OrderLineChoice ReadChoice(OrderLineChoiceDto? choice, string path) =>
+        choice is null
+            ? throw Missing(path)
+            : new OrderLineChoice(
+                OptionLabel: Required(choice.OptionLabel, $"{path}.optionLabel").Trim(),
+                Label: Required(choice.Label, $"{path}.label").Trim());
 
     private static Activity.OrderStatusChanged ReadOrderStatusChanged(JsonElement data)
     {
@@ -237,7 +246,15 @@ internal static class ActivityEventParser
         long? TaxTotalCents,
         long? GrandTotalCents);
 
-    private sealed record OrderLineDto(string? ProductId, string? Name, int? Quantity, long? UnitPriceCents, long? LineTotalCents);
+    private sealed record OrderLineDto(
+        string? ProductId,
+        string? Name,
+        int? Quantity,
+        long? UnitPriceCents,
+        long? LineTotalCents,
+        List<OrderLineChoiceDto?>? Choices);
+
+    private sealed record OrderLineChoiceDto(string? OptionLabel, string? Label);
 
     private sealed record OrderStatusChangedDto(string? OrderId, string? RestaurantId, string? To, DateTimeOffset? ChangedAt);
 

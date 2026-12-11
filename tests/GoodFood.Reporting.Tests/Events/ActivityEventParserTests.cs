@@ -30,8 +30,10 @@ public sealed class ActivityEventParserTests
         Assert.Equal("EUR", placed.Currency);
         Assert.Equal(new OrderTotals(2400, 300, 200, 227, 2500), placed.Totals);
         Assert.Equal(
-            [new OrderLine("p-burger", "Burger", 2, 1000, 2000), new OrderLine("p-fries", "Frites", 1, 400, 400)],
-            placed.Items);
+            [("p-burger", "Burger", 2, 1000L, 2000L), ("p-fries", "Frites", 1, 400L, 400L)],
+            placed.Items.Select(line => (line.ProductId, line.Name, line.Quantity, line.UnitPriceCents, line.LineTotalCents)));
+        Assert.Equal([new OrderLineChoice("Cuisson", "À point")], placed.Items[0].Choices);
+        Assert.Empty(placed.Items[1].Choices);
     }
 
     [Fact]
@@ -236,4 +238,62 @@ public sealed class ActivityEventParserTests
 
         Assert.Equal("Champ « items[0].quantity » invalide : 0", invalid.Reason);
     }
+
+    [Fact]
+    public void ReadsALineWithoutChoices()
+    {
+        var body = OrderCreatedWithLine(new { productId = "p-1", name = "Burger", quantity = 1, unitPriceCents = 1000, lineTotalCents = 1000 });
+
+        var placed = Assert.IsType<OrderPlaced>(Assert.IsType<ParsedEvent>(ActivityEventParser.Parse(body)).Change);
+
+        Assert.Empty(Assert.Single(placed.Items).Choices);
+    }
+
+    [Fact]
+    public void TrimsTheLabelsOfAChoice()
+    {
+        var body = OrderCreatedWithLine(new
+        {
+            productId = "p-1",
+            name = "Burger",
+            quantity = 1,
+            unitPriceCents = 1000,
+            lineTotalCents = 1000,
+            choices = new[] { new { optionLabel = " Cuisson ", label = "Saignante " } },
+        });
+
+        var placed = Assert.IsType<OrderPlaced>(Assert.IsType<ParsedEvent>(ActivityEventParser.Parse(body)).Change);
+
+        Assert.Equal([new OrderLineChoice("Cuisson", "Saignante")], Assert.Single(placed.Items).Choices);
+    }
+
+    [Fact]
+    public void RejectsAChoiceWithoutLabel()
+    {
+        var body = OrderCreatedWithLine(new
+        {
+            productId = "p-1",
+            name = "Burger",
+            quantity = 1,
+            unitPriceCents = 1000,
+            lineTotalCents = 1000,
+            choices = new[] { new { optionLabel = "Cuisson", label = " " } },
+        });
+
+        var invalid = Assert.IsType<InvalidEvent>(ActivityEventParser.Parse(body));
+
+        Assert.Equal("Champ « items[0].choices[0].label » manquant", invalid.Reason);
+    }
+
+    private static byte[] OrderCreatedWithLine(object line) => EventSamples.Envelope("order.created", new
+    {
+        orderId = OrderId,
+        orderNumber = "GF-1",
+        customerId = "c-1",
+        restaurantId = "r-1",
+        submittedAt = "2026-11-18T10:00:00Z",
+        currency = "EUR",
+        totals = new { itemsTotalCents = 1000, shippingTotalCents = 0, grandTotalCents = 1000 },
+        items = new[] { line },
+    });
 }

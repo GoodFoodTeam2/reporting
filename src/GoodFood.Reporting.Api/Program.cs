@@ -4,6 +4,7 @@ using GoodFood.Reporting.Api.Common;
 using GoodFood.Reporting.Api.Data;
 using GoodFood.Reporting.Api.Events;
 using GoodFood.Reporting.Api.Health;
+using GoodFood.Reporting.Api.Insights;
 using GoodFood.Reporting.Api.Security;
 using GoodFood.Reporting.Api.Statistics;
 using Microsoft.AspNetCore.Diagnostics;
@@ -27,6 +28,7 @@ builder.Services.AddReportingDatabase();
 builder.Services.AddActivityEvents();
 builder.Services.AddReportingSecurity();
 builder.Services.AddStatistics();
+builder.Services.AddInsights();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
@@ -35,7 +37,7 @@ builder.Services.AddSwaggerGen(options =>
     {
         Title = "GoodFood — Reporting",
         Version = "v1",
-        Description = "Statistiques sur les commandes, paiements et livraisons. Exposé par Kong sous /reporting/.",
+        Description = "Statistiques sur les commandes, paiements et livraisons, et aide à la décision (ventes par produit, préférences des clients). Exposé par Kong sous /reporting/.",
     });
     var documentation = Path.Combine(AppContext.BaseDirectory, "GoodFood.Reporting.Api.xml");
     options.IncludeXmlComments(documentation);
@@ -83,6 +85,7 @@ app.UseAuthorization();
 
 app.MapHealthEndpoints();
 app.MapStatisticsEndpoints();
+app.MapInsightsEndpoints();
 
 await app.RunAsync();
 

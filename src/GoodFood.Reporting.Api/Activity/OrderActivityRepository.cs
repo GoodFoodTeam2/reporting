@@ -94,5 +94,6 @@ internal sealed class OrderActivityRepository(ReportingDatabase database, TimePr
         Quantity = line.Quantity,
         UnitPriceCents = line.UnitPriceCents,
         LineTotalCents = line.LineTotalCents,
+        Choices = [.. line.Choices.Select(choice => new OrderLineChoiceDocument { OptionLabel = choice.OptionLabel, Label = choice.Label })],
     };
 }

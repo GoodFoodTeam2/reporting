@@ -19,7 +19,7 @@ public sealed class OrderActivityRepositoryTests
         var placed = new OrderPlaced(
             orderId, "GF-1", "r-1", "GoodFood Lyon", "c-1", SubmittedAt, "EUR",
             new OrderTotals(2400, 300, 200, 227, 2500),
-            [new OrderLine("p-burger", "Burger", 2, 1000, 2000)]);
+            [new OrderLine("p-burger", "Burger", 2, 1000, 2000, [new OrderLineChoice("Cuisson", "À point")])]);
         var paid = new OrderStatusChanged(orderId, "r-1", OrderStatuses.Paid, SubmittedAt.AddMinutes(5));
 
         await repository.ApplyAsync(placed, CancellationToken.None);
@@ -33,6 +33,44 @@ public sealed class OrderActivityRepositoryTests
         second.Remove("updatedAt");
         Assert.Equal(first, second);
         Assert.Equal(2, second["activityDates"].AsBsonArray.Count);
+    }
+
+    [Fact]
+    public async Task StoresTheChoicesOfEachProduct()
+    {
+        await using var factory = new ReportingApiFactory { ConsumerEnabled = false };
+        var repository = factory.Services.GetRequiredService<OrderActivityRepository>();
+        var orderId = EventSamples.NewId();
+
+        await repository.ApplyAsync(
+            new OrderPlaced(
+                orderId, "GF-1", "r-1", null, "c-1", SubmittedAt, "EUR",
+                new OrderTotals(1000, 0, 0, 0, 1000),
+                [new OrderLine("p-burger", "Burger", 1, 1000, 1000, [new OrderLineChoice("Cuisson", "À point"), new OrderLineChoice("Sauce", "Barbecue")])]),
+            CancellationToken.None);
+
+        var order = await repository.FindAsync(orderId, CancellationToken.None);
+        var choices = Assert.Single(order!.Items!).Choices;
+        Assert.Equal(["Cuisson", "Sauce"], choices.Select(choice => choice.OptionLabel));
+        Assert.Equal(["À point", "Barbecue"], choices.Select(choice => choice.Label));
+    }
+
+    [Fact]
+    public async Task ReadsAProductStoredWithoutChoices()
+    {
+        // Commandes enregistrées avant SCRUM-107 : lignes sans champ « choices »
+        await using var factory = new ReportingApiFactory { ConsumerEnabled = false };
+        var repository = factory.Services.GetRequiredService<OrderActivityRepository>();
+        var orderId = EventSamples.NewId();
+        await factory.Database.Database.GetCollection<BsonDocument>("order_activity").InsertOneAsync(new BsonDocument
+        {
+            { "_id", orderId },
+            { "items", new BsonArray { new BsonDocument { { "productId", "p-1" }, { "name", "Burger" }, { "quantity", 1 }, { "unitPriceCents", 1000L }, { "lineTotalCents", 1000L } } } },
+        });
+
+        var order = await repository.FindAsync(orderId, CancellationToken.None);
+
+        Assert.Empty(Assert.Single(order!.Items!).Choices);
     }
 
     [Fact]
