@@ -63,7 +63,7 @@ internal static class StatisticsEndpoints
 
         var scope = (AccessScope.Granted)access;
 
-        var query = StatisticsQuery.Parse(from, to, period, Today(timeProvider, timeZone), out var error);
+        var query = StatisticsQuery.Parse(from, to, period, StatisticsQuery.Today(timeProvider, timeZone), out var error);
         if (query is null)
         {
             return ApiError.Result(StatusCodes.Status400BadRequest, error!);
@@ -98,7 +98,7 @@ internal static class StatisticsEndpoints
 
         var scope = (AccessScope.Granted)access;
 
-        var query = StatisticsQuery.Parse(from, to, period: null, Today(timeProvider, timeZone), out var error);
+        var query = StatisticsQuery.Parse(from, to, period: null, StatisticsQuery.Today(timeProvider, timeZone), out var error);
         if (query is null)
         {
             return ApiError.Result(StatusCodes.Status400BadRequest, error!);
@@ -108,11 +108,4 @@ internal static class StatisticsEndpoints
         return Results.Ok(ActivityAggregator.ByRestaurant(orders, query, timeZone));
     }
 
-    private static RouteHandlerBuilder ProducesErrors(this RouteHandlerBuilder route) => route
-        .Produces<ApiError>(StatusCodes.Status400BadRequest)
-        .Produces<ApiError>(StatusCodes.Status401Unauthorized)
-        .Produces<ApiError>(StatusCodes.Status403Forbidden);
-
-    private static DateOnly Today(TimeProvider timeProvider, TimeZoneInfo timeZone) =>
-        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(timeProvider.GetUtcNow(), timeZone).DateTime);
 }

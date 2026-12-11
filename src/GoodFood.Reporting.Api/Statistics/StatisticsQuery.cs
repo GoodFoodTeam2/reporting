@@ -65,6 +65,10 @@ internal sealed record StatisticsQuery(DateOnly From, DateOnly To, Granularity G
         return new StatisticsQuery(start, end, granularity.Value);
     }
 
+    /// <summary>Date du jour dans le fuseau des statistiques.</summary>
+    public static DateOnly Today(TimeProvider timeProvider, TimeZoneInfo timeZone) =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(timeProvider.GetUtcNow(), timeZone).DateTime);
+
     private static bool TryParseDate(string? value, string name, out DateOnly? date, ref string? error)
     {
         date = null;

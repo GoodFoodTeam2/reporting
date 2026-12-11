@@ -25,3 +25,13 @@ public sealed record ApiError(int StatusCode, string Message, string Error)
         return context.Response.WriteAsJsonAsync(Of(statusCode, message));
     }
 }
+
+/// <summary>Documentation OpenAPI des erreurs communes aux routes protégées.</summary>
+internal static class ApiErrorRouteExtensions
+{
+    /// <summary>Déclare les réponses <c>400</c>, <c>401</c> et <c>403</c> au format <see cref="ApiError"/>.</summary>
+    public static RouteHandlerBuilder ProducesErrors(this RouteHandlerBuilder route) => route
+        .Produces<ApiError>(StatusCodes.Status400BadRequest)
+        .Produces<ApiError>(StatusCodes.Status401Unauthorized)
+        .Produces<ApiError>(StatusCodes.Status403Forbidden);
+}
