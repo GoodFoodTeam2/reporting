@@ -19,6 +19,10 @@ service. Détails : [docs/EVENTS.md](docs/EVENTS.md).
 Il expose des **statistiques d'activité** par période et par restaurant. Détails des routes,
 des droits et des indicateurs : [docs/STATISTICS.md](docs/STATISTICS.md).
 
+Il fournit aussi des indicateurs d'**aide à la décision** : produits les plus vendus et leurs
+tendances, préférences des clients (options choisies, jours et heures de commande, fidélité).
+Détails : [docs/INSIGHTS.md](docs/INSIGHTS.md).
+
 ## Démarrer
 
 ```bash
@@ -74,6 +78,8 @@ si une valeur est absente ou invalide).
 | `GET /v1/health` | public | `200` si le service et MongoDB répondent, `503` sinon |
 | `GET /v1/statistics/activity` | `Franchise`, `Admin` | activité par jour, semaine ou mois |
 | `GET /v1/statistics/restaurants` | `Franchise`, `Admin` | activité par restaurant |
+| `GET /v1/insights/products` | `Franchise`, `Admin` | produits les plus vendus et tendances |
+| `GET /v1/insights/preferences` | `Franchise`, `Admin` | préférences des clients |
 | `GET /docs` | — | documentation OpenAPI (`/docs/v1/openapi.json`) |
 
 Erreurs au format des autres services : `{"statusCode", "message", "error"}`.

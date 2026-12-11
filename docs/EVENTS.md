@@ -59,6 +59,7 @@ Seuls les champs listés sont lus ; les autres sont ignorés. Les données perso
 | `currency`, `totals.itemsTotalCents`, `totals.shippingTotalCents`, `totals.grandTotalCents` | obligatoires |
 | `totals.discountTotalCents`, `totals.taxTotalCents` | facultatifs (0 par défaut) |
 | `items[].productId`, `name`, `quantity` (> 0), `unitPriceCents`, `lineTotalCents` | produits commandés (aide à la décision, SCRUM-107) |
+| `items[].choices[].optionLabel`, `label` | facultatif (absent : aucun choix) ; si présent, les deux libellés sont obligatoires. Choix du client pour les options (préférences clients, SCRUM-107) |
 
 ### `order.status_changed` (Commande)
 
@@ -101,7 +102,7 @@ Un document par commande, complété par chaque événement :
   "submittedAt": "2026-11-18T10:00:00Z",
   "currency": "EUR",
   "totals": { "itemsTotalCents": 2400, "shippingTotalCents": 300, "discountTotalCents": 200, "taxTotalCents": 227, "grandTotalCents": 2500 },
-  "items": [{ "productId": "…", "name": "Burger", "quantity": 2, "unitPriceCents": 1000, "lineTotalCents": 2000 }],
+  "items": [{ "productId": "…", "name": "Burger", "quantity": 2, "unitPriceCents": 1000, "lineTotalCents": 2000, "choices": [{ "optionLabel": "Cuisson", "label": "À point" }] }],
   "statusDates": { "paid": "2026-11-18T10:05:00Z" },
   "payments": { "<paymentId>": { "amountCents": 2500, "currency": "EUR", "provider": "stripe", "statusDates": { "accepted": "2026-11-18T10:05:00Z" } } },
   "delivery": { "deliveryId": "…", "statusDates": { "in_delivery": "…", "delivered": "…" } },
