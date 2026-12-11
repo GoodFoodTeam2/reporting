@@ -202,7 +202,7 @@ public sealed class StatisticsEndpointsTests : IClassFixture<StatisticsEndpoints
             ActivityChange[] changes =
             [
                 new OrderPlaced(orderId, "GF-1", restaurantId, name, "c-1", day, "EUR",
-                    new OrderTotals(amount, 0, 0, 0, amount), [new OrderLine("p-1", "Burger", 1, amount, amount)]),
+                    new OrderTotals(amount, 0, 0, 0, amount), [new OrderLine("p-1", "Burger", 1, amount, amount, [])]),
                 new PaymentStatusChanged(orderId, Guid.CreateVersion7().ToString(), PaymentStatuses.Accepted, amount, "EUR", "stripe", day.AddMinutes(1)),
                 new OrderStatusChanged(orderId, restaurantId, OrderStatuses.Paid, day.AddMinutes(1)),
                 new DeliveryStatusChanged(orderId, $"d-{orderId}", restaurantId, DeliveryStatuses.InDelivery, day.AddMinutes(20)),

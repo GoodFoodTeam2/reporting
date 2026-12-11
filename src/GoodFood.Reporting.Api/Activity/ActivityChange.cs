@@ -27,12 +27,22 @@ internal sealed record OrderTotals(
     long GrandTotalCents);
 
 /// <summary>Ligne d'une commande (produit commandé).</summary>
+/// <param name="ProductId">Identifiant du produit (catalogue).</param>
+/// <param name="Name">Nom du produit au moment de la commande.</param>
+/// <param name="Quantity">Quantité commandée (&gt; 0).</param>
+/// <param name="UnitPriceCents">Prix unitaire, options comprises.</param>
+/// <param name="LineTotalCents">Total de la ligne.</param>
+/// <param name="Choices">Choix du client pour les options du produit (préférences clients).</param>
 internal sealed record OrderLine(
     string ProductId,
     string Name,
     int Quantity,
     long UnitPriceCents,
-    long LineTotalCents);
+    long LineTotalCents,
+    IReadOnlyList<OrderLineChoice> Choices);
+
+/// <summary>Choix d'un client pour une option d'un produit (ex. « Cuisson » : « À point »).</summary>
+internal sealed record OrderLineChoice(string OptionLabel, string Label);
 
 /// <summary>Changement de statut d'une commande (<c>order.status_changed</c>).</summary>
 internal sealed record OrderStatusChanged(

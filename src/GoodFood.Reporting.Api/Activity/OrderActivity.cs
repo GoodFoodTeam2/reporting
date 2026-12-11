@@ -104,6 +104,21 @@ internal sealed class OrderLineDocument
 
     [BsonElement("lineTotalCents")]
     public long LineTotalCents { get; set; }
+
+    /// <summary>Choix du client pour les options du produit (vide pour les commandes reçues avant SCRUM-107).</summary>
+    [BsonElement("choices")]
+    public List<OrderLineChoiceDocument> Choices { get; set; } = [];
+}
+
+/// <summary>Choix d'un client pour une option d'un produit.</summary>
+[BsonIgnoreExtraElements]
+internal sealed class OrderLineChoiceDocument
+{
+    [BsonElement("optionLabel")]
+    public string OptionLabel { get; set; } = string.Empty;
+
+    [BsonElement("label")]
+    public string Label { get; set; } = string.Empty;
 }
 
 /// <summary>Paiement d'une commande.</summary>
