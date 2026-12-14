@@ -3,10 +3,10 @@
 Événements de l'Event Bus (RabbitMQ) consommés par le Reporting. Le Reporting ne publie
 aucun événement.
 
-> ⚠️ **Provisoire.** Le catalogue d'événements commun (SCRUM-110) n'est pas encore défini.
-> Le Reporting lit les formats publiés aujourd'hui par la Commande (dépôt `order`, branche
-> `develop`) et la Livraison (dépôt `delivery`, `docs/EVENTS.md`), et sera mis à jour avec
-> SCRUM-110.
+> Conventions communes (enveloppe, versions, publication, consommation) et contrat complet de
+> chaque événement : **catalogue d'événements du dépôt `gateway`** (`docs/EVENTS.md`,
+> SCRUM-110). Ce fichier décrit ce que le Reporting en lit. Toute évolution d'un événement se
+> décrit d'abord dans le catalogue commun.
 
 ## Topologie
 
@@ -132,11 +132,13 @@ le perd pas, RabbitMQ le relivre.
 
 ## Tester avec la Commande en local
 
-Chaque service lance son propre RabbitMQ. Pour que le Reporting reçoive les événements de la
-Commande lancée sur la même machine, le brancher sur le RabbitMQ de la Commande, dans `.env` :
+Chaque dépôt lance son propre RabbitMQ, pratique pour travailler seul. Pour recevoir les
+événements de la Commande et de la Livraison lancées sur la même machine, brancher tous les
+services sur le **bus commun** du dépôt `gateway` (lancé avec Kong, `docker compose up -d`),
+dans `.env` :
 
 ```bash
-EVENT_BUS_URL_FROM_DOCKER=amqp://goodfood:goodfood@host.docker.internal:5672/%2f   # API dans Docker
+EVENT_BUS_URL_FROM_DOCKER=amqp://goodfood:goodfood@event-bus:5672/%2f   # API dans Docker
 ```
 
-ou, avec `dotnet run` : `EventBus__Url=amqp://goodfood:goodfood@localhost:5672/%2f`.
+ou, avec `dotnet run` : `EventBus__Url=amqp://goodfood:goodfood@localhost:5670/%2f`.
