@@ -14,8 +14,10 @@ En bref :
 - Le service **consomme** les événements publiés sur l'exchange commun `goodfood.events`
   (Commande, Livraison…) et construit ses propres vues de lecture. Il n'interroge jamais
   directement la base d'un autre service.
-- Conventions du bus en cours de définition (SCRUM-110) ; en attendant, s'aligner sur le
-  format publié par la Commande (enveloppe `{id, type, version, occurredAt, source, data}`).
+- Conventions du bus et contrat de chaque événement : catalogue d'événements commun du dépôt
+  `gateway` (`docs/EVENTS.md`, SCRUM-110) ; usage par le Reporting :
+  [docs/EVENTS.md](docs/EVENTS.md). Toute évolution d'un événement se décrit d'abord dans le
+  catalogue commun (PR sur `gateway`).
 - Clients via l'API Gateway (Kong) uniquement ; comptes et rôles gérés par le service Auth.
   Données sensibles (statistiques franchisés) : contrôler les droits sur chaque route.
 
