@@ -22,7 +22,7 @@ internal static class Eventually
         Assert.Fail($"Condition non remplie dans le délai : {failureMessage}");
     }
 
-    public static async Task<T> NotNullAsync<T>(Func<Task<T?>> read, Func<T, bool> condition, string failureMessage)
+    public static async Task<T> NotNullAsync<T>(Func<Task<T?>> read, Func<T, bool> condition, string failureMessage, TimeSpan? timeout = null)
         where T : class
     {
         T? value = null;
@@ -30,7 +30,7 @@ internal static class Eventually
         {
             value = await read();
             return value is not null && condition(value);
-        }, failureMessage);
+        }, failureMessage, timeout);
         return value!;
     }
 }

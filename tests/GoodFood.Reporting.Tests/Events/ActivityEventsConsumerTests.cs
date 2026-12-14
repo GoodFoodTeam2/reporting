@@ -98,6 +98,43 @@ public sealed class ActivityEventsConsumerTests
         Assert.Equal(0u, await context.Bus.MessageCountAsync(context.Factory.Queue));
     }
 
+    [Fact]
+    public async Task RetriesUntilMongoDbIsBackWithoutLosingTheMessage()
+    {
+        // Base injoignable dès le démarrage : chaque essai échoue après le délai de sélection
+        // du serveur (5 s), puis le consommateur attend 1 s, 2 s... avant de réessayer.
+        await using var mongo = TcpRelay.ToMongo(TestEnvironment.MongoConnectionString, enabled: false);
+        var factory = new ReportingApiFactory { MongoConnectionString = mongo.ConnectionString };
+        try
+        {
+            await using var context = await ConsumerContext.StartAsync(factory);
+            await context.Bus.PublishAsync("order.created", EventSamples.Envelope("order.created", EventSamples.OrderCreatedData(_orderId)));
+
+            // Message remis au consommateur, qui le garde sans l'acquitter ni le refuser
+            await Eventually.TrueAsync(
+                async () => await context.Bus.MessageCountAsync(factory.Queue) == 0 && mongo.RefusedConnections > 0,
+                "le message n'a pas été remis au consommateur pendant la panne");
+            await Task.Delay(TimeSpan.FromSeconds(6)); // au moins un essai en échec
+            Assert.Equal(0u, await context.Bus.MessageCountAsync(factory.DeadLetterQueue));
+
+            mongo.Enable();
+
+            var order = await Eventually.NotNullAsync(
+                () => context.Repository.FindAsync(_orderId, CancellationToken.None),
+                order => order.SubmittedAt is not null,
+                "le message n'a pas été traité au retour de MongoDB",
+                TimeSpan.FromSeconds(60));
+            Assert.Equal("GF-20261118-0001", order.OrderNumber);
+            Assert.Equal(0u, await context.Bus.MessageCountAsync(factory.Queue));
+            Assert.Equal(0u, await context.Bus.MessageCountAsync(factory.DeadLetterQueue));
+        }
+        finally
+        {
+            // Base de test créée à travers le relais : la factory ne la supprime pas elle-même
+            await new MongoClient(TestEnvironment.MongoConnectionString).DropDatabaseAsync(factory.DatabaseName);
+        }
+    }
+
     /// <summary>API démarrée avec son consommateur, et client RabbitMQ pour publier.</summary>
     private sealed class ConsumerContext : IAsyncDisposable
     {
@@ -113,9 +150,9 @@ public sealed class ActivityEventsConsumerTests
 
         public OrderActivityRepository Repository => Factory.Services.GetRequiredService<OrderActivityRepository>();
 
-        public static async Task<ConsumerContext> StartAsync()
+        public static async Task<ConsumerContext> StartAsync(ReportingApiFactory? factory = null)
         {
-            var factory = new ReportingApiFactory();
+            factory ??= new ReportingApiFactory();
             _ = factory.Services; // démarre l'API et son consommateur
             var bus = await EventBusClient.ConnectAsync(factory.Exchange);
             await bus.WaitForConsumerAsync(factory.Queue);
