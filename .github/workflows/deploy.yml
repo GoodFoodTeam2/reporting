@@ -14,8 +14,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  id-token: write
   contents: read
+  packages: write
 
 jobs:
   deploy:
@@ -26,3 +26,5 @@ jobs:
     with:
       service: reporting
       ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+    secrets:
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
