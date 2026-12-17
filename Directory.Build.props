@@ -1,0 +1,17 @@
+<Project>
+  <!-- Réglages communs à tous les projets de la solution (voir CLAUDE.md, « Conventions de code »). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- Failles connues des dépendances (base de NuGet), directes et transitives, dès la
+         gravité faible : avec TreatWarningsAsErrors, dotnet restore échoue (NU1901 à NU1904),
+         donc la CI aussi. -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+  </PropertyGroup>
+</Project>

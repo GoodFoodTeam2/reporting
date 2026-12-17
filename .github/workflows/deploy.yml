@@ -1,0 +1,30 @@
+# Déploiement continu sur AWS : chaque push sur main dont la CI réussit construit l'image
+# de ce dépôt et la met en production. Logique commune dans GoodFoodTeam2/infra
+# (.github/workflows/deploy-service.yml).
+#
+# Déploiement manuel : Actions > Deploy > Run workflow, branche main.
+
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  deploy:
+    if: >-
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+      || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    uses: GoodFoodTeam2/infra/.github/workflows/deploy-service.yml@main
+    with:
+      service: reporting
+      ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+    secrets:
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
