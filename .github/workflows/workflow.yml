@@ -24,6 +24,9 @@ jobs:
         ${{ (github.ref == 'refs/heads/main' && github.event_name != 'pull_request')
         || (github.event_name == 'pull_request'
         && (github.base_ref == 'main' || vars.SONAR_ANALYZE_OTHER_PR_TARGETS == 'true')) }}
+    permissions:
+      contents: read
+      id-token: write
     runs-on: ubuntu-latest
     # Dépendances des tests d'intégration, sur les mêmes ports que le docker-compose
     services:
@@ -66,13 +69,19 @@ jobs:
       - name: Check format
         run: dotnet format --verify-no-changes --no-restore
 
+      - name: Obtenir un jeton temporaire SonarQube
+        if: env.GOODFOOD_SONAR == 'true'
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
+        id: sonar_auth
+        with:
+          export-env: false
       - name: Préparer l’analyse SonarQube
         if: env.GOODFOOD_SONAR == 'true'
         env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+          SONAR_TOKEN: ${{ steps.sonar_auth.outputs.sonar-token }}
+          SONAR_ORGANIZATION: ${{ steps.sonar_auth.outputs.organization }}
           SONAR_WAIT_FOR_GATE: ${{ github.event_name == 'pull_request' }}
-          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY || format('{0}_{1}', github.repository_owner, github.event.repository.name) }}
+          SONAR_PROJECT_KEY: ${{ steps.sonar_auth.outputs.project-key }}
         run: |
           dotnet tool install dotnet-sonarscanner --tool-path "$RUNNER_TEMP/sonar" --version 12.2.0
           "$RUNNER_TEMP/sonar/dotnet-sonarscanner" begin \
@@ -93,7 +102,7 @@ jobs:
       - name: Publier l’analyse et vérifier le Quality Gate
         if: env.GOODFOOD_SONAR == 'true'
         env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_TOKEN: ${{ steps.sonar_auth.outputs.sonar-token }}
         run: |
           test -n "$(find coverage -name coverage.opencover.xml -print -quit)"
           "$RUNNER_TEMP/sonar/dotnet-sonarscanner" end /d:sonar.token="$SONAR_TOKEN"
