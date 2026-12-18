@@ -4,5 +4,7 @@
 .github/
 .vs/
 .env
+.env.*
+*.env
 tests/
 docs/
