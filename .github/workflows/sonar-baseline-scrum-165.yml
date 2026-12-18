@@ -1,0 +1,77 @@
+name: Validation Sonar SCRUM-165
+
+on:
+  push:
+    branches: [feat/SCRUM-165-validation]
+
+permissions:
+  contents: read
+
+jobs:
+  analyse:
+    name: Analyse de main
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    services:
+      mongo:
+        image: mongo:8
+        ports: [27020:27017]
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok'"
+          --health-interval 5s
+          --health-timeout 10s
+          --health-retries 20
+      rabbitmq:
+        image: rabbitmq:4-management-alpine
+        env:
+          RABBITMQ_DEFAULT_USER: goodfood
+          RABBITMQ_DEFAULT_PASS: goodfood
+        ports: [5674:5672]
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 5s
+          --health-timeout 10s
+          --health-retries 20
+    steps:
+      - name: Récupérer le code de la branche analysée
+        uses: actions/checkout@v4
+        with:
+          ref: d107d9af288708c516443c8d813b3aae03d18509
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Installer le scanner .NET
+        run: dotnet tool install dotnet-sonarscanner --tool-path "$RUNNER_TEMP/sonar" --version 12.2.0
+      - name: Obtenir un jeton temporaire SonarQube
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad
+        id: sonar_auth
+        with:
+          export-env: false
+      - name: Préparer l’analyse .NET
+        env:
+          SONAR_TOKEN: ${{ steps.sonar_auth.outputs.sonar-token }}
+          SONAR_ORG: ${{ steps.sonar_auth.outputs.organization }}
+          SONAR_PROJECT_KEY: ${{ steps.sonar_auth.outputs.project-key }}
+        run: >-
+          "$RUNNER_TEMP/sonar/dotnet-sonarscanner" begin
+          /k:"$SONAR_PROJECT_KEY" /o:"$SONAR_ORG"
+          /d:sonar.host.url=https://sonarcloud.io /d:sonar.token="$SONAR_TOKEN"
+          /d:sonar.branch.name=main /d:sonar.scm.revision=d107d9af288708c516443c8d813b3aae03d18509
+          /d:sonar.exclusions='**/Migrations/**,**/.env,**/.env.*'
+          /d:sonar.cs.opencover.reportsPaths='coverage/**/coverage.opencover.xml'
+          /d:sonar.qualitygate.wait=true
+      - name: Générer le rapport de couverture OpenCover
+        run: >-
+          dotnet test --configuration Release --results-directory coverage
+          --collect 'XPlat Code Coverage' --
+          DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
+      - name: Publier l’analyse et attendre le Quality Gate
+        env:
+          SONAR_TOKEN: ${{ steps.sonar_auth.outputs.sonar-token }}
+        run: |
+          test -n "$(find coverage -name coverage.opencover.xml -print -quit)"
+          "$RUNNER_TEMP/sonar/dotnet-sonarscanner" end /d:sonar.token="$SONAR_TOKEN"
