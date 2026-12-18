@@ -77,4 +77,15 @@ jobs:
 
       - name: Test
         if: steps.detect.outputs.present == 'true'
-        run: dotnet test --no-build --configuration Release
+        run: dotnet test --no-build --configuration Release --collect:"XPlat Code Coverage" --results-directory coverage
+
+      - name: Check coverage thresholds
+        if: steps.detect.outputs.present == 'true'
+        run: python3 scripts/check-coverage.py coverage/*/coverage.cobertura.xml 85 80
+
+      - name: Upload coverage report
+        if: steps.detect.outputs.present == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage

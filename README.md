@@ -112,6 +112,13 @@ dotnet build --configuration Release -warnaserror
 dotnet test
 ```
 
+La CI mesure aussi la couverture et exige 85 % des lignes et 80 % des branches :
+
+```bash
+dotnet test --collect:"XPlat Code Coverage" --results-directory coverage
+python3 scripts/check-coverage.py coverage/*/coverage.cobertura.xml 85 80
+```
+
 Autres adresses : `REPORTING_TEST_MONGO_URI`, `REPORTING_TEST_EVENT_BUS_URL`. La CI lance
 les mêmes services (`.github/workflows/workflow.yml`).
 
