@@ -71,6 +71,7 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+          SONAR_WAIT_FOR_GATE: ${{ github.event_name == 'pull_request' }}
           SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY || format('{0}_{1}', github.repository_owner, github.event.repository.name) }}
         run: |
           dotnet tool install dotnet-sonarscanner --tool-path "$RUNNER_TEMP/sonar" --version 12.2.0
@@ -79,7 +80,7 @@ jobs:
             /d:sonar.host.url=https://sonarcloud.io /d:sonar.token="$SONAR_TOKEN" \
             /d:sonar.exclusions='**/Migrations/**,**/.env,**/.env.*' \
             /d:sonar.cs.opencover.reportsPaths='coverage/**/coverage.opencover.xml' \
-            /d:sonar.qualitygate.wait=true
+            /d:sonar.qualitygate.wait="$SONAR_WAIT_FOR_GATE"
 
       - name: Build
         run: dotnet build --no-restore --configuration Release -warnaserror
