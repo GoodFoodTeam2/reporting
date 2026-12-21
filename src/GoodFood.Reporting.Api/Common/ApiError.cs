@@ -22,7 +22,7 @@ public sealed record ApiError(int StatusCode, string Message, string Error)
     public static Task WriteAsync(HttpContext context, int statusCode, string message)
     {
         context.Response.StatusCode = statusCode;
-        return context.Response.WriteAsJsonAsync(Of(statusCode, message));
+        return context.Response.WriteAsJsonAsync(Of(statusCode, message), context.RequestAborted);
     }
 }
 
