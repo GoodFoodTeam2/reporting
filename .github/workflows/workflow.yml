@@ -6,9 +6,6 @@ on:
       - main
       - develop
   pull_request:
-    branches:
-      - main
-      - develop
 
 env:
   DOTNET_VERSION: "10.0.x"
@@ -17,6 +14,19 @@ env:
 
 jobs:
   build:
+    name: >-
+      ${{ ((github.ref == 'refs/heads/main' && github.event_name != 'pull_request')
+      || (github.event_name == 'pull_request'
+      && (github.base_ref == 'main' || vars.SONAR_ANALYZE_OTHER_PR_TARGETS == 'true')))
+      && 'SonarQube Quality Gate' || 'Tests et couverture' }}
+    env:
+      GOODFOOD_SONAR: >-
+        ${{ (github.ref == 'refs/heads/main' && github.event_name != 'pull_request')
+        || (github.event_name == 'pull_request'
+        && (github.base_ref == 'main' || vars.SONAR_ANALYZE_OTHER_PR_TARGETS == 'true')) }}
+    permissions:
+      contents: read
+      id-token: write
     runs-on: ubuntu-latest
     # Dépendances des tests d'intégration, sur les mêmes ports que le docker-compose
     services:
@@ -44,37 +54,55 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
-
-      # Tant que la solution n'est pas créée, la CI passe sans rien vérifier.
-      - name: Detect .NET project
-        id: detect
-        run: |
-          if ls *.sln *.slnx 2>/dev/null | grep -q .; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::Aucune solution .NET (.sln/.slnx) : vérifications ignorées"
-            echo "present=false" >> "$GITHUB_OUTPUT"
-          fi
+        with:
+          fetch-depth: 0
 
       - name: Install .NET
-        if: steps.detect.outputs.present == 'true'
         uses: actions/setup-dotnet@v5
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
       # Échoue aussi sur un paquet vulnérable (audit NuGet, voir Directory.Build.props)
       - name: Restore
-        if: steps.detect.outputs.present == 'true'
         run: dotnet restore
 
       - name: Check format
-        if: steps.detect.outputs.present == 'true'
         run: dotnet format --verify-no-changes --no-restore
 
+      - name: Obtenir un jeton temporaire SonarQube
+        if: env.GOODFOOD_SONAR == 'true'
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
+        id: sonar_auth
+        with:
+          export-env: false
+      - name: Préparer l’analyse SonarQube
+        if: env.GOODFOOD_SONAR == 'true'
+        env:
+          SONAR_TOKEN: ${{ steps.sonar_auth.outputs.sonar-token }}
+          SONAR_ORGANIZATION: ${{ steps.sonar_auth.outputs.organization }}
+          SONAR_WAIT_FOR_GATE: ${{ github.event_name == 'pull_request' }}
+          SONAR_PROJECT_KEY: ${{ steps.sonar_auth.outputs.project-key }}
+        run: |
+          dotnet tool install dotnet-sonarscanner --tool-path "$RUNNER_TEMP/sonar" --version 12.2.0
+          "$RUNNER_TEMP/sonar/dotnet-sonarscanner" begin \
+            /k:"$SONAR_PROJECT_KEY" /o:"$SONAR_ORGANIZATION" \
+            /d:sonar.host.url=https://sonarcloud.io /d:sonar.token="$SONAR_TOKEN" \
+            /d:sonar.exclusions='**/Migrations/**,**/.env,**/.env.*' \
+            /d:sonar.cs.opencover.reportsPaths='coverage/**/coverage.opencover.xml' \
+            /d:sonar.qualitygate.wait="$SONAR_WAIT_FOR_GATE"
+
       - name: Build
-        if: steps.detect.outputs.present == 'true'
         run: dotnet build --no-restore --configuration Release -warnaserror
 
       - name: Test
-        if: steps.detect.outputs.present == 'true'
-        run: dotnet test --no-build --configuration Release
+        run: >-
+          dotnet test --no-build --configuration Release
+          --results-directory coverage --collect 'XPlat Code Coverage' --
+          DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
+      - name: Publier l’analyse et vérifier le Quality Gate
+        if: env.GOODFOOD_SONAR == 'true'
+        env:
+          SONAR_TOKEN: ${{ steps.sonar_auth.outputs.sonar-token }}
+        run: |
+          test -n "$(find coverage -name coverage.opencover.xml -print -quit)"
+          "$RUNNER_TEMP/sonar/dotnet-sonarscanner" end /d:sonar.token="$SONAR_TOKEN"
