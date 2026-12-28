@@ -28,3 +28,5 @@ jobs:
       ref: ${{ github.event.workflow_run.head_sha || github.sha }}
     secrets:
       DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      # Tests de release (E2E et charge) avant le déploiement : infra/tests/README.md
+      RELEASE_TESTS_TOKEN: ${{ secrets.RELEASE_TESTS_TOKEN }}
