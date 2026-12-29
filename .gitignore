@@ -10,6 +10,8 @@
 *.userosscache
 *.sln.docstates
 *.env
+.env.*
+!.env.example
 
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
@@ -425,6 +427,6 @@ FodyWeavers.xsd
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
 
-
-# Couverture de la CI
-coverage/
+# Analyse locale SonarQube
+.sonarqube/
+/coverage/
