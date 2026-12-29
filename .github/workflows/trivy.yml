@@ -1,0 +1,52 @@
+# Analyse de sécurité Trivy : dépendances, secrets et configuration, bloquante sur les
+# failles HIGH et CRITICAL déjà corrigées en amont. L'image Docker est analysée
+# à titre informatif. Relancée chaque lundi : de nouvelles failles apparaissent sans
+# changement de code.
+
+name: Trivy
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fichiers:
+    name: Dépendances, secrets et configuration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Analyser le dépôt
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scanners: vuln,secret,misconfig
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          version: v0.77.0
+
+  image:
+    name: Image Docker (informatif)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construire l'image
+        run: docker build -t goodfood/reporting:trivy .
+      # Failles de l'image de base et des paquets système : affichées sans bloquer la PR,
+      # car elles dépendent aussi des mises à jour de l'image de base.
+      - name: Analyser l'image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: goodfood/reporting:trivy
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '0'
+          version: v0.77.0
