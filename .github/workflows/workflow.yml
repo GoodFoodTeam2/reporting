@@ -98,7 +98,7 @@ jobs:
         run: >-
           dotnet test --no-build --configuration Release
           --results-directory coverage --collect 'XPlat Code Coverage' --
-          DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
+          DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover,cobertura
       - name: Publier l’analyse et vérifier le Quality Gate
         if: env.GOODFOOD_SONAR == 'true'
         env:
@@ -106,3 +106,12 @@ jobs:
         run: |
           test -n "$(find coverage -name coverage.opencover.xml -print -quit)"
           "$RUNNER_TEMP/sonar/dotnet-sonarscanner" end /d:sonar.token="$SONAR_TOKEN"
+
+      - name: Vérifier les seuils de couverture
+        run: python3 scripts/check-coverage.py coverage/*/coverage.cobertura.xml 85 80
+
+      - name: Publier le rapport de couverture
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage
